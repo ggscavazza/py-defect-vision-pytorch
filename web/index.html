@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1120">
+  <title>Defect Vision Studio — Surface QA</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b1120;
+      --panel: #111827;
+      --border: #1f2937;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --ok: #10b981;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --accent: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header, main {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 1.25rem;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      border-bottom: 1px solid var(--border);
+    }
+    h1 { font-size: 1.35rem; margin: 0; }
+    .badge {
+      font-size: 0.75rem;
+      padding: 0.25rem 0.6rem;
+      border-radius: 999px;
+      background: #0c4a6e;
+      color: #e0f2fe;
+      font-weight: 600;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 0.75rem;
+      padding: 1.25rem;
+    }
+    h2 { font-size: 1rem; margin: 0 0 0.75rem; }
+    label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.875rem;
+      margin-top: 0.75rem;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--accent); margin-top: 0.25rem; }
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 0.75rem;
+    }
+    button {
+      background: #1e293b;
+      color: var(--text);
+      border: 1px solid #334155;
+      border-radius: 0.5rem;
+      padding: 0.45rem 0.75rem;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+    button:hover { border-color: var(--accent); }
+    button.primary {
+      width: 100%;
+      margin-top: 1rem;
+      background: var(--accent);
+      color: #082f49;
+      border: none;
+      font-weight: 700;
+      padding: 0.65rem;
+    }
+    .result-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.85rem 1rem;
+      border-radius: 0.6rem;
+      border: 1px solid var(--border);
+      margin-bottom: 1rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .result-ok { border-color: var(--ok); color: var(--ok); }
+    .result-defect { border-color: var(--danger); color: var(--danger); }
+    .bar-row { margin: 0.55rem 0; }
+    .bar-label { display: flex; justify-content: space-between; font-size: 0.85rem; }
+    .bar-track {
+      height: 0.55rem;
+      background: #1f2937;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 0.2rem;
+    }
+    .bar-fill { height: 100%; background: var(--accent); transition: width 180ms ease; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-top: 0.5rem; }
+    th, td { text-align: left; padding: 0.5rem; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+    .muted { color: var(--muted); font-size: 0.8rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Defect Vision Studio</h1>
+      <p class="muted" style="margin:0;">Surface QA Classifier · PyTorch CNN / ONNX / CPU Fallback</p>
+    </div>
+    <span class="badge" id="healthBadge">Checking API…</span>
+  </header>
+
+  <main>
+    <div class="grid">
+      <section class="card" aria-labelledby="controls-title">
+        <h2 id="controls-title">Patch Feature Inputs</h2>
+        <div class="presets">
+          <button type="button" data-preset="ok">Clean Surface</button>
+          <button type="button" data-preset="scratch">Fine Scratch</button>
+          <button type="button" data-preset="dent">Surface Dent</button>
+          <button type="button" data-preset="crack">Severe Crack</button>
+        </div>
+
+        <label for="edge">Edge Density <span id="edgeVal">0.05</span></label>
+        <input id="edge" type="range" min="0" max="1" step="0.01" value="0.05">
+
+        <label for="contrast">Contrast <span id="contrastVal">0.08</span></label>
+        <input id="contrast" type="range" min="0" max="1" step="0.01" value="0.08">
+
+        <label for="dark">Dark Spot Ratio <span id="darkVal">0.01</span></label>
+        <input id="dark" type="range" min="0" max="1" step="0.01" value="0.01">
+
+        <label for="threshold">Defect Threshold <span id="thresholdVal">0.45</span></label>
+        <input id="threshold" type="range" min="0.1" max="0.95" step="0.01" value="0.45">
+
+        <button type="button" class="primary" id="inspectBtn">Run Inspection</button>
+      </section>
+
+      <section class="card" aria-labelledby="output-title">
+        <h2 id="output-title">Classification Output</h2>
+        <div id="banner" class="result-banner result-ok">
+          <span id="labelText">READY</span>
+          <span id="confText">—</span>
+        </div>
+        <div id="bars"></div>
+        <p class="muted" id="errorText" role="alert"></p>
+      </section>
+    </div>
+
+    <section class="card" style="margin-top:1rem;" aria-labelledby="history-title">
+      <h2 id="history-title">Recent Inspections</h2>
+      <table>
+        <thead>
+          <tr><th>Time</th><th>Label</th><th>Confidence</th><th>Status</th><th>Features (E/C/D)</th></tr>
+        </thead>
+        <tbody id="historyBody">
+          <tr><td colspan="5" class="muted">No inspections executed yet.</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+
+  <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    }
+
+    const PRESETS = {
+      ok: { edge: 0.05, contrast: 0.08, dark: 0.01 },
+      scratch: { edge: 0.88, contrast: 0.18, dark: 0.05 },
+      dent: { edge: 0.15, contrast: 0.90, dark: 0.25 },
+      crack: { edge: 0.75, contrast: 0.35, dark: 0.85 },
+    };
+
+    const inputs = {
+      edge: document.getElementById("edge"),
+      contrast: document.getElementById("contrast"),
+      dark: document.getElementById("dark"),
+      threshold: document.getElementById("threshold"),
+    };
+    const vals = {
+      edge: document.getElementById("edgeVal"),
+      contrast: document.getElementById("contrastVal"),
+      dark: document.getElementById("darkVal"),
+      threshold: document.getElementById("thresholdVal"),
+    };
+    const history = [];
+
+    Object.keys(inputs).forEach((key) => {
+      inputs[key].addEventListener("input", () => {
+        vals[key].textContent = Number(inputs[key].value).toFixed(2);
+      });
+    });
+
+    document.querySelectorAll("[data-preset]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const p = PRESETS[btn.dataset.preset];
+        inputs.edge.value = p.edge;
+        inputs.contrast.value = p.contrast;
+        inputs.dark.value = p.dark;
+        Object.keys(vals).forEach((k) => { vals[k].textContent = Number(inputs[k].value).toFixed(2); });
+        runInspection();
+      });
+    });
+
+    async function checkHealth() {
+      const badge = document.getElementById("healthBadge");
+      try {
+        const res = await fetch("/api/v1/health");
+        const data = await res.json();
+        badge.textContent = data.status === "ok" ? `API ONLINE · ${data.mode}` : "DEGRADED";
+      } catch {
+        badge.textContent = "OFFLINE";
+      }
+    }
+
+    function renderResult(data, payload) {
+      const banner = document.getElementById("banner");
+      banner.className = "result-banner " + (data.is_defective ? "result-defect" : "result-ok");
+      document.getElementById("labelText").textContent = data.label;
+      document.getElementById("confText").textContent = `${(data.confidence * 100).toFixed(1)}%`;
+
+      const bars = document.getElementById("bars");
+      bars.innerHTML = "";
+      Object.entries(data.probabilities).forEach(([cls, prob]) => {
+        const row = document.createElement("div");
+        row.className = "bar-row";
+        row.innerHTML =
+          `<div class="bar-label"><span>${cls}</span><span>${(prob * 100).toFixed(1)}%</span></div>` +
+          `<div class="bar-track"><div class="bar-fill" style="width:${(prob * 100).toFixed(1)}%"></div></div>`;
+        bars.appendChild(row);
+      });
+
+      history.unshift({
+        time: new Date().toLocaleTimeString(),
+        label: data.label,
+        confidence: `${(data.confidence * 100).toFixed(1)}%`,
+        status: data.is_defective ? "DEFECT" : "PASS",
+        features: `${payload.edge_density.toFixed(2)} / ${payload.contrast.toFixed(2)} / ${payload.dark_spot_ratio.toFixed(2)}`,
+      });
+      const tbody = document.getElementById("historyBody");
+      tbody.innerHTML = "";
+      history.slice(0, 6).forEach((entry) => {
+        const tr = document.createElement("tr");
+        [entry.time, entry.label, entry.confidence, entry.status, entry.features].forEach((text) => {
+          const td = document.createElement("td");
+          td.textContent = text;
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function runInspection() {
+      const errEl = document.getElementById("errorText");
+      errEl.textContent = "";
+      const payload = {
+        edge_density: Number(inputs.edge.value),
+        contrast: Number(inputs.contrast.value),
+        dark_spot_ratio: Number(inputs.dark.value),
+        threshold: Number(inputs.threshold.value),
+      };
+      try {
+        const res = await fetch("/api/v1/inspect", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          errEl.textContent = data.error || "Inspection failed";
+          return;
+        }
+        renderResult(data, payload);
+      } catch {
+        errEl.textContent = "Network error communicating with inspection API.";
+      }
+    }
+
+    document.getElementById("inspectBtn").addEventListener("click", runInspection);
+    checkHealth();
+    runInspection();
+  </script>
+</body>
+</html>
